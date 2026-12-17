@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>ZEROLINE</title>
+<meta name="claude:search" content="ZEROLINE — оригинальный мобильный 3D-шутер от первого лица в горизонтальном формате 16:9: бои с ботами 5 на 5, дуэли, закладка бомбы и тренировка на трёх картах. Тёмное тактическое меню с бойцом в полный рост, кейсы со скинами оружия, склад, профиль со статистикой и настройки. Похоже на мобильные тактические онлайн-шутеры.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b0e13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{--bg:#0b0e13;--panel:#121820;--panel2:#18202b;--line:#263241;--ink:#eef3f8;--mute:#8c99a8;--acc:#ff7a1a;--acc2:#4ec3ff;--good:#4cd964;--bad:#ff4d4d;--bs:1;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#05070a;color:var(--ink);font:15px/1.4 Manrope,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:16px Manrope,system-ui,sans-serif;user-select:text;-webkit-user-select:text}
+h1,h2,h3,.disp{font-family:'Russo One',Manrope,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);transform-origin:50% 50%;overflow:hidden;background:var(--bg)}
+#menu,.screen,#inspect,#roulette,#matchEnd{zoom:var(--mz,1)}
+html.rot .pbody,html.rot .meList,html.rot .chips,html.rot #scoreboard{touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+#app.inspecting .screen,#app.inspecting #menu{visibility:hidden}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="c"></canvas>
+
+<style>
+#loading{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(120% 70% at 50% 35%,#1b2533 0%,#0b0e13 60%,#05070a 100%)}
+.logo{font-family:'Russo One',system-ui,sans-serif;font-size:44px;letter-spacing:.06em;line-height:1;background:linear-gradient(180deg,#fff 0%,#ffd2b0 55%,#ff7a1a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 0 30px rgba(255,122,26,.25)}
+.logo small{display:block;font:700 12px Manrope,sans-serif;letter-spacing:.35em;color:var(--mute);text-align:center;margin-top:8px;-webkit-text-fill-color:var(--mute)}
+#loadBar{width:62%;height:6px;border-radius:3px;background:#1c2530;overflow:hidden}
+#loadFill{height:100%;width:0;background:linear-gradient(90deg,var(--acc),#ffc27a);transition:width .2s}
+#loadTxt{color:var(--mute);font-size:13px}
+#loadTip{position:absolute;bottom:34px;left:24px;right:24px;text-align:center;color:#6f7d8c;font-size:13px}
+</style>
+<div id="loading"><div class="logo">ZEROLINE<small>ТАКТИЧЕСКИЙ ШУТЕР</small></div><div id="loadBar"><div id="loadFill"></div></div><div id="loadTxt">Загрузка…</div><div id="loadTip">Совет: держите телефон горизонтально и тяните кнопку огня, чтобы целиться во время стрельбы</div></div>
+
+<style>
+#menu{position:absolute;inset:0;display:none;pointer-events:none}
+#menu.on{display:block}
+#menu>*{pointer-events:auto}
+#topbar{position:absolute;top:10px;left:0;right:0;height:58px;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(180deg,rgba(5,7,10,.92),rgba(5,7,10,0))}
+#avatarBtn{width:42px;height:42px;border-radius:10px;overflow:hidden;border:2px solid var(--acc);flex:none;box-shadow:0 0 0 3px rgba(255,122,26,.15)}
+#avatarBtn img{width:100%;height:100%;display:block}
+.pinfo{flex:none;width:200px;display:flex;flex-direction:column;gap:4px}
+.pname{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvrow{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mute)}
+.lvbadge{font-family:'Russo One',sans-serif;color:#0b0e13;background:var(--acc);border-radius:5px;padding:0 6px;font-size:12px;line-height:18px}
+.xpbar{flex:1;max-width:110px;height:5px;border-radius:3px;background:#243040;overflow:hidden}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),#9be3ff)}
+.tbLogo{flex:1;text-align:center;font-family:'Russo One',sans-serif;font-size:18px;letter-spacing:.14em;color:rgba(255,255,255,.22)}
+.coins{display:flex;align-items:center;gap:6px;background:rgba(18,24,32,.85);border:1px solid var(--line);border-radius:22px;padding:5px 6px 5px 10px;font-weight:800;font-size:15px;flex:none}
+.coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc531 45%,#c7820b 100%);box-shadow:inset 0 0 0 2px rgba(120,70,0,.35);flex:none}
+.coins .plus{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#0b0e13;font-weight:800;line-height:24px;text-align:center}
+#sideNav{position:absolute;left:14px;top:72px;bottom:12px;display:flex;flex-direction:column;justify-content:center;gap:6px;width:170px}
+.nbtn{position:relative;display:flex;align-items:center;gap:10px;flex:1 1 0;max-height:50px;min-height:38px;padding:0 12px;border-radius:12px;background:linear-gradient(90deg,rgba(24,32,43,.94),rgba(24,32,43,.72));border:1px solid rgba(255,255,255,.06);text-align:left;font-weight:800;font-size:14px;transition:transform .12s,background .12s}
+.nbtn svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nbtn:active{transform:scale(.96)}
+.nbtn.play{max-height:60px;flex-grow:1.3;font-family:'Russo One',sans-serif;font-weight:400;font-size:19px;letter-spacing:.05em;color:#0b0e13;background:linear-gradient(180deg,#ff9a45,#ff6a00);border:0;box-shadow:0 6px 24px rgba(255,106,0,.35)}
+.nbtn.play svg{fill:#0b0e13;stroke:none}
+.nbtn .dot{position:absolute;right:8px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+#heroCard{position:absolute;right:14px;bottom:12px;width:250px;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#loadCard{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(12,16,22,.8);border:1px solid var(--line);text-align:left}
+#loadCard img{width:104px;height:44px;object-fit:contain;flex:none}
+#loadCard b{display:block;font-size:13px}#loadCard small{color:var(--mute);font-size:12px}
+#quickPlay{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;background:rgba(12,16,22,.8);border:1px solid rgba(255,122,26,.55);font-size:13px;font-weight:700;text-align:left}
+#quickPlay span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#quickPlay i{font-style:normal;color:var(--acc);font-family:'Russo One',sans-serif}
+#rotHint{position:absolute;left:200px;right:280px;bottom:14px;text-align:center;color:rgba(255,255,255,.35);font-size:12px;pointer-events:none}
+#menuTiles{position:absolute;right:14px;top:74px;width:250px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:center;gap:1px;height:52px;padding:6px 10px;border-radius:12px;background:rgba(12,16,22,.78);border:1px solid var(--line);text-align:left;overflow:hidden}
+.tile b{font-size:13px}.tile small{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile i{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.tile .dot{position:absolute;right:7px;top:7px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+@media (max-height:350px){#menuTiles{top:70px}.tile{height:44px}}
+</style>
+<div id="menu">
+  <div id="topbar">
+    <button id="avatarBtn" aria-label="Профиль"><img id="tbAvatar" alt=""></button>
+    <div class="pinfo"><div class="pname" id="tbNick">—</div><div class="lvrow"><span class="lvbadge" id="tbLvl">1</span><span class="xpbar"><i id="tbXp"></i></span><span id="tbXpTxt"></span></div></div><div class="tbLogo">ZEROLINE</div>
+    <button class="coins" id="tbCoins"><span class="coin"></span><span id="tbCoinVal">0</span><span class="plus">+</span></button>
+  </div>
+  <nav id="sideNav">
+    <button class="nbtn play" data-go="play"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>ИГРАТЬ</button>
+    <button class="nbtn" data-go="cases"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3zM3 8l2-4h14l2 4M10 12h4"/></svg>Кейсы</button>
+    <button class="nbtn" data-go="inv"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Склад</button>
+    <button class="nbtn" data-go="profile"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Профиль</button>
+    <button class="nbtn" data-go="shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Магазин<span class="dot" id="shopDot" style="display:none"></span></button>
+    <button class="nbtn" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
+  </nav>
+  <div id="rotHint">↔ проведите, чтобы повернуть бойца</div>
+  <div id="menuTiles">
+    <button class="tile" data-go="quests"><b>Задания</b><small id="tlQuests">0 из 6</small><i id="tlQuestsBar"></i><span class="dot" id="tlQuestsDot" style="display:none"></span></button>
+    <button class="tile" data-go="pass"><b>Пропуск</b><small id="tlPass">Уровень 0</small><i id="tlPassBar"></i><span class="dot" id="tlPassDot" style="display:none"></span></button>
+    <button class="tile" data-go="rank"><b>Рейтинг</b><small id="tlRank">Новичок I</small><i id="tlRankBar"></i></button>
+    <button class="tile" data-go="online"><b>Онлайн</b><small id="tlOnline">подключение…</small></button>
+  </div>
+  <div id="heroCard">
+    <button id="loadCard"><img id="lcImg" alt=""><div><b id="lcName">AK-47</b><small id="lcSkin">Стандарт</small></div></button>
+    <button id="quickPlay"><i>▶</i><span id="qpTxt">Быстрый бой</span></button>
+  </div>
+</div>
+
+<style>
+.panel{background:linear-gradient(180deg,rgba(11,14,19,.97),rgba(11,14,19,.985));z-index:10}
+.phead{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);flex:none;min-height:54px}
+.back{width:40px;height:40px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-size:20px;flex:none}
+.phead h2{font-size:20px;flex:1}
+.phead .coins{padding:4px 10px}
+.pbody{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 14px 14px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-content:start}
+.setgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-content:start}
+.phead .hbtn{width:auto;height:42px;padding:0 26px;font-size:16px;flex:none}
+.sec{margin:4px 0 14px}
+.sec>h3{font-size:13px;color:var(--mute);font-family:Manrope,sans-serif;font-weight:800;letter-spacing:.02em;margin:0 0 8px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card{position:relative;border-radius:12px;background:var(--panel2);border:2px solid transparent;padding:8px 10px;text-align:left;overflow:hidden}
+.card.sel{border-color:var(--acc);background:#22190f}
+.card b{display:block;font-size:14px}.card small{color:var(--mute);font-size:12px;display:block;margin-top:2px}
+.card svg{width:22px;height:22px;fill:none;stroke:var(--acc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+.card.wide{grid-column:1/-1}
+.mapcard{height:72px;padding:0;display:flex;align-items:flex-end}
+.mapcard .art{position:absolute;inset:0}
+.mapcard .lbl{position:relative;padding:8px 10px;background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);width:100%}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;height:38px;border-radius:8px;font-weight:800;font-size:13px;color:var(--mute)}
+.seg button.sel{background:var(--acc);color:#0b0e13}
+.wpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#secPick{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wpick button{border-radius:10px;background:var(--panel2);border:2px solid transparent;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.wpick button.sel{border-color:var(--acc)}
+.wpick img{width:100%;height:34px;object-fit:contain}
+.wpick b{font-size:12px}
+.bigbtn{display:block;width:100%;height:56px;border-radius:12px;background:linear-gradient(180deg,#ff9a45,#ff6a00);color:#0b0e13;font-family:'Russo One',sans-serif;font-size:19px;letter-spacing:.05em;box-shadow:0 6px 24px rgba(255,106,0,.3)}
+.bigbtn:disabled{filter:grayscale(1);opacity:.5}
+.ghost{display:block;width:100%;height:46px;border-radius:12px;background:var(--panel2);font-weight:800}
+.pfoot{padding:10px 12px 14px;flex:none;border-top:1px solid var(--line);background:rgba(11,14,19,.98)}
+</style>
+<div class="screen panel" id="scrPlay">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Новый матч</h2><button class="bigbtn hbtn" id="startBtn">В БОЙ</button></div>
+  <div class="pbody two">
+    <div><div class="sec"><h3>Режим</h3><div class="cards" id="modeCards"></div></div>
+    <div class="sec"><h3>Карта</h3><div class="cards" id="mapCards"></div></div></div>
+    <div><div class="sec" id="secDiff"><h3>Сложность ботов</h3><div class="seg" id="diffSeg"></div></div>
+    <div class="sec" id="secSide"><h3>Сторона</h3><div class="seg" id="sideSeg"></div></div>
+    <div class="sec" id="secLoad"><h3>Основное оружие</h3><div class="wpick" id="primPick"></div><h3 style="margin-top:10px">Пистолет</h3><div class="wpick" id="secPick"></div></div></div>
+  </div>
+</div>
+
+<style>
+.casegrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.case{border-radius:14px;overflow:hidden;background:var(--panel2);text-align:center;padding:0 0 10px;border:1px solid rgba(255,255,255,.05)}
+.case .art{height:118px;display:grid;place-items:center;position:relative}
+.case .box{width:96px;height:66px;border-radius:10px;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.25),inset 0 -6px 0 rgba(0,0,0,.25)}
+.case .box::before{content:'';position:absolute;left:0;right:0;top:24px;height:6px;background:rgba(0,0,0,.35)}
+.case .box::after{content:'';position:absolute;left:38px;top:18px;width:20px;height:18px;border-radius:4px;background:linear-gradient(#e8e8e8,#9aa0a8);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.case b{display:block;font-size:14px;margin-top:6px}.case small{display:block;color:var(--mute);font-size:12px}
+.price{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-weight:800;font-size:14px}
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.items.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.item{position:relative;border-radius:10px;background:linear-gradient(180deg,#1b2430,#141b24);padding:6px 6px 8px;text-align:center;border-bottom:3px solid var(--rc,#9aa4b1);overflow:hidden}
+.item::before{content:'';position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 40%,var(--rc),transparent 70%);opacity:.18}
+.item img{position:relative;width:100%;height:42px;object-fit:contain}
+.item b{position:relative;display:block;font-size:11px;line-height:1.25;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item small{position:relative;display:block;font-size:10px;color:var(--mute)}
+.item .eq{position:absolute;top:4px;right:4px;font-size:9px;font-weight:800;color:#0b0e13;background:var(--good);border-radius:4px;padding:0 4px;line-height:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;touch-action:pan-x}
+.chips button{flex:none;height:32px;padding:0 12px;border-radius:16px;background:var(--panel2);font-weight:800;font-size:12px;color:var(--mute)}
+.chips button.sel{background:var(--ink);color:#0b0e13}
+.empty{color:var(--mute);text-align:center;padding:40px 10px}
+</style>
+<div class="screen panel" id="scrCases">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Кейсы</h2><span class="coins"><span class="coin"></span><span class="cv">0</span></span></div>
+  <div class="pbody"><div class="casegrid" id="caseGrid"></div></div>
+</div>
+<div class="screen panel" id="scrCase">
+  <div class="phead"><button class="back" data-back="cases">‹</button><h2 id="cdName">Кейс</h2><span class="coins"><span class="coin"></span><span class="cv">0</span></span></div>
+  <div class="pbody" style="display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.6fr);gap:16px;align-content:start"><div><div class="case" style="margin-bottom:10px"><div class="art" id="cdArt"></div><small id="cdDesc"></small></div><button class="bigbtn" id="cdOpen">ОТКРЫТЬ</button></div><div class="sec" style="margin:0"><h3>Может выпасть</h3><div class="items" id="cdItems"></div></div></div>
+</div>
+<div class="screen panel" id="scrInv">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Склад</h2><span id="invCount" style="color:var(--mute);font-size:13px"></span><button class="ghost" id="invTrade" style="width:auto;height:38px;padding:0 14px">Контракт обмена</button></div>
+  <div class="pbody"><div class="chips" id="invChips"></div><div class="items c6" id="invGrid"></div></div>
+</div>
+
+<style>
+.prof{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.prof .av{width:76px;height:76px;border-radius:16px;overflow:hidden;border:2px solid var(--acc);flex:none;position:relative}
+.prof .av img{width:100%;height:100%}
+.prof .av span{position:absolute;right:0;bottom:0;background:var(--acc);color:#0b0e13;font-size:11px;font-weight:800;padding:1px 5px;border-radius:6px 0 0 0}
+.nick{width:100%;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 12px;font-weight:800}
+.nick:focus{outline:2px solid var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.stat{background:var(--panel2);border-radius:10px;padding:10px 8px}
+.stat b{display:block;font-family:'Russo One',sans-serif;font-weight:400;font-size:20px}
+.stat small{color:var(--mute);font-size:11px}
+.hist{display:flex;flex-direction:column;gap:6px}
+.hrow{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px 8px 0;overflow:hidden}
+.hrow i{align-self:stretch;border-radius:0 3px 3px 0}
+.hrow b{font-size:13px;display:block}.hrow small{color:var(--mute);font-size:12px}
+.hrow .r{text-align:right;font-weight:800;font-size:13px}
+.avgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.avgrid button{border-radius:12px;overflow:hidden;border:2px solid transparent;aspect-ratio:1}
+.avgrid button.sel{border-color:var(--acc)}
+.avgrid img{width:100%;height:100%;display:block}
+.lvbig{display:flex;align-items:center;gap:8px;margin-top:6px}
+.lvbig .xpbar{max-width:none;height:7px}
+</style>
+<div class="screen panel" id="scrProfile">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Профиль</h2></div>
+  <div class="pbody two">
+    <div><div class="prof"><button class="av" id="pfAv"><img id="pfAvImg" alt=""><span>✎</span></button><div style="flex:1"><label for="nickIn" style="font-size:12px;color:var(--mute)">Никнейм</label><input class="nick" id="nickIn" maxlength="16" autocomplete="off"><div class="lvbig"><span class="lvbadge" id="pfLvl">1</span><span class="xpbar"><i id="pfXp"></i></span><small id="pfXpTxt" style="color:var(--mute)"></small></div></div></div>
+    <div class="sec" id="avSec" style="display:none"><h3>Аватар</h3><div class="avgrid" id="avGrid"></div></div>
+    <div class="sec"><h3>Статистика</h3><div class="stats" id="pfStats"></div></div></div>
+    <div><div class="tabs" id="pfTabs"><button class="sel" data-t="hist">Последние матчи</button><button data-t="ach">Достижения <span id="pfAchN"></span></button></div><div class="hist" id="pfHist"></div><div id="pfAch" style="display:none"></div></div>
+  </div>
+</div>
+
+<style>
+.shopRow{display:flex;align-items:center;gap:12px;background:var(--panel2);border-radius:14px;padding:12px;margin-bottom:8px}
+.shopRow .ic{width:56px;height:56px;border-radius:12px;display:grid;place-items:center;flex:none;font-family:'Russo One',sans-serif;font-size:20px}
+.shopRow .tx{flex:1}.shopRow b{display:block;font-size:14px}.shopRow small{color:var(--mute);font-size:12px}
+.buy{height:38px;padding:0 12px;border-radius:10px;background:var(--acc);color:#0b0e13;font-weight:800;display:inline-flex;align-items:center;gap:5px;flex:none}
+.buy:disabled{background:#2a3340;color:var(--mute)}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.feat .item{padding-bottom:6px}
+.feat .buy{height:30px;margin-top:6px;font-size:12px;padding:0 8px;position:relative}
+</style>
+<div class="screen panel" id="scrShop">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Магазин</h2><span class="coins"><span class="coin"></span><span class="cv">0</span></span></div>
+  <div class="pbody two">
+    <div><div class="sec"><h3>Награды</h3><div id="shopDaily"></div></div>
+    <div class="sec"><h3>Скины дня</h3><div class="feat" id="shopFeat"></div></div>
+    <p style="color:var(--mute);font-size:12px;margin:4px 2px 10px">Все покупки — только за игровые монеты. Монеты даются за матчи и награды.</p></div>
+    <div class="sec"><h3>Наборы кейсов</h3><div id="shopBundles"></div></div>
+  </div>
+</div>
+
+<style>
+.set{display:flex;flex-direction:column;gap:8px}
+.srow{background:var(--panel2);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;min-height:52px}
+.srow label{flex:1;font-weight:700;font-size:14px}
+.srow output{width:44px;text-align:right;color:var(--acc);font-weight:800;font-size:13px}
+.srow.col{flex-direction:column;align-items:stretch}
+.srow.col .top{display:flex;align-items:center}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;touch-action:pan-x}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--acc) var(--p,50%),#2a3340 var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#2a3340}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
+.tog{width:52px;height:30px;border-radius:15px;background:#2a3340;position:relative;flex:none;transition:background .15s}
+.tog::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.tog.on{background:var(--acc)}.tog.on::after{transform:translateX(22px)}
+.danger{background:#3a1717;color:#ff9a9a}
+</style>
+<div class="screen panel" id="scrSettings">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Настройки</h2></div>
+  <div class="pbody setgrid" id="setBody"></div>
+</div>
+
+
+<style>
+.qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;background:var(--panel2);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.qrow b{font-size:13px}.qrow small{color:var(--mute);font-size:12px}
+.qbar{grid-column:1/2;height:6px;border-radius:3px;background:#2a3340;overflow:hidden}.qbar i{display:block;height:100%;background:var(--acc2)}
+.qrow .buy{grid-row:1/3;grid-column:2}
+.passHead{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,#2a1a0e,#10202e);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.passHead .lv{font-family:'Russo One',sans-serif;font-size:30px;color:var(--acc)}
+.passGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pcell{position:relative;border-radius:10px;background:var(--panel2);padding:6px;text-align:center;border:2px solid transparent;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px}
+.pcell.reach{border-color:rgba(255,122,26,.5)}.pcell.claimed{opacity:.5}
+.pcell .n{position:absolute;left:5px;top:3px;font-size:10px;font-weight:800;color:var(--mute)}
+.pcell img{width:100%;height:36px;object-fit:contain}.pcell b{font-size:11px;line-height:1.2}
+.pcell button{height:24px;font-size:11px;padding:0 8px;border-radius:7px;background:var(--acc);color:#0b0e13;font-weight:800}
+.rankCard{border-radius:16px;padding:16px;text-align:center;background:radial-gradient(80% 90% at 50% 0%,color-mix(in srgb,var(--rk) 35%,transparent),var(--panel2))}
+.rankCard .badge{width:84px;height:84px;margin:0 auto 6px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--rk);color:#0b0e13;font-family:'Russo One',sans-serif;font-size:26px}
+.rankCard h2{font-size:22px}
+.lb{display:flex;flex-direction:column;gap:4px}
+.lbRow{display:grid;grid-template-columns:28px minmax(0,1fr) 70px 54px;gap:8px;align-items:center;background:var(--panel2);border-radius:8px;padding:7px 10px;font-size:13px}
+.lbRow.me{background:rgba(255,122,26,.2)}.lbRow span:first-child{color:var(--mute);font-weight:800}.lbRow span:not(:nth-child(2)){text-align:right}
+.lobby{background:var(--panel2);border-radius:12px;padding:12px;margin-bottom:8px}
+.lobby .pl{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.lobby .pl span{padding:4px 10px;border-radius:14px;font-size:12px;font-weight:800;background:#0e131a}
+.peer{display:flex;align-items:center;gap:10px;background:var(--panel2);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:13px}
+.peer b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.peer small{color:var(--mute)}
+.stat2{display:flex;gap:8px;margin-bottom:10px}.stat2 .seg{flex:1}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.slot{height:86px;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--mute);font-size:12px;overflow:hidden}
+.slot .item{width:100%;height:100%;border-radius:0}
+.item.pick{outline:2px solid var(--acc)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{height:34px;padding:0 14px;border-radius:17px;background:var(--panel2);font-weight:800;font-size:13px;color:var(--mute)}.tabs button.sel{background:var(--ink);color:#0b0e13}
+.ach{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--panel2);border-radius:10px;padding:8px 10px;margin-bottom:6px}
+.ach b{font-size:13px}.ach small{color:var(--mute);font-size:12px}.ach.done{border:1px solid rgba(76,217,100,.5)}.ach.claimed{opacity:.55}
+.xhPrev{position:relative;height:90px;border-radius:12px;background:linear-gradient(135deg,#6b7a8a,#2a3340);overflow:hidden}
+.xhPrev #xhP,.xhPrev #xhPDot{position:absolute;left:50%;top:50%}
+.xhairP{position:absolute;left:50%;top:50%;width:0;height:0;--gap:4px}
+.xhairP i{position:absolute;background:var(--xc,#fff);box-shadow:var(--xo,0 0 0 1px rgba(0,0,0,.85))}
+.xhairP .t,.xhairP .b{width:var(--xt,2px);height:var(--xl,9px);left:calc(var(--xt,2px) / -2)}.xhairP .l,.xhairP .r{height:var(--xt,2px);width:var(--xl,9px);top:calc(var(--xt,2px) / -2)}
+.xhairP .t{bottom:var(--gap)}.xhairP .b{top:var(--gap)}.xhairP .l{right:var(--gap)}.xhairP .r{left:var(--gap)}
+#xhPDot{width:3px;height:3px;margin:-1.5px;border-radius:50%;background:var(--xc,#fff)}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}.swatches button{width:30px;height:30px;border-radius:50%;border:2px solid transparent}.swatches button.sel{border-color:#fff}
+.wsel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+</style>
+<div class="screen panel" id="scrQuests">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Задания</h2><span class="coins"><span class="coin"></span><span class="cv">0</span></span></div>
+  <div class="pbody two"><div class="sec"><h3 id="qDayH">Ежедневные</h3><div id="qDay"></div></div><div class="sec"><h3 id="qWeekH">Недельные</h3><div id="qWeek"></div></div></div>
+</div>
+<div class="screen panel" id="scrPass">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Сезонный пропуск · Сезон I</h2><span class="coins"><span class="coin"></span><span class="cv">0</span></span></div>
+  <div class="pbody"><div class="passHead"><div class="lv" id="psLv">0</div><div style="flex:1"><b>Уровень пропуска</b><div class="xpbar" style="max-width:none;height:7px;margin:6px 0"><i id="psBar"></i></div><small id="psTxt" style="color:var(--mute)"></small></div><small style="color:var(--mute);max-width:220px">Опыт пропуска даётся за матчи и задания. Эксклюзивные скины — на 10, 20 и 30 уровнях.</small></div><div class="passGrid" id="psGrid"></div></div>
+</div>
+<div class="screen panel" id="scrRank">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Рейтинг</h2><button class="bigbtn hbtn" id="rkPlay">РЕЙТИНГОВЫЙ МАТЧ</button></div>
+  <div class="pbody" style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.3fr);gap:16px;align-content:start">
+    <div><div class="rankCard" id="rkCard"><div class="badge" id="rkBadge">I</div><h2 id="rkName">Новичок I</h2><div class="xpbar" style="max-width:none;height:7px;margin:10px 0 6px"><i id="rkBar"></i></div><small id="rkTxt" style="color:var(--mute)"></small></div>
+    <p style="color:var(--mute);font-size:12px">Рейтинговый матч — закладка бомбы 5 на 5. Победа: +25 очков (и бонус за убийства), поражение: −18. Чем выше звание, тем сильнее боты.</p></div>
+    <div class="sec" style="margin:0"><h3>Таблица лидеров</h3><div class="lb" id="lbList"></div></div>
+  </div>
+</div>
+<div class="screen panel" id="scrOnline">
+  <div class="phead"><button class="back" data-back>‹</button><h2>Онлайн</h2><small id="olStatus" style="color:var(--mute)"></small></div>
+  <div class="pbody two"><div id="olLeft"></div><div><div class="sec"><h3>Открытые лобби</h3><div id="olLobbies"></div></div><div class="sec"><h3>Сейчас в игре</h3><div id="olPeers"></div></div></div></div>
+</div>
+<div class="screen panel" id="scrTrade">
+  <div class="phead"><button class="back" data-back="inv">‹</button><h2>Контракт обмена</h2><button class="bigbtn hbtn" id="trGo" disabled>ПОДПИСАТЬ</button></div>
+  <div class="pbody"><p style="color:var(--mute);font-size:12px;margin:0 0 8px">Выберите 5 предметов одной редкости — взамен получите случайный предмет следующей редкости.</p><div class="slots" id="trSlots"></div><div class="items c6" id="trGrid"></div></div>
+</div>
+<div class="screen panel" id="scrApply">
+  <div class="phead"><button class="back" data-back="inv">‹</button><h2 id="apTitle">Применить</h2></div>
+  <div class="pbody"><div class="wsel" id="apGrid"></div></div>
+</div>
+<style>
+#inspect{position:absolute;inset:0;z-index:40;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;background:radial-gradient(70% 40% at 50% 48%,color-mix(in srgb,var(--rc,#ffb526) 22%,transparent),transparent 70%)}
+#inspect.on{display:flex}
+#inspect>*{pointer-events:auto}
+.iTop{padding:14px 16px 0;text-align:center}
+.iTop .rar{display:inline-block;font-weight:800;font-size:12px;letter-spacing:.08em;padding:3px 10px;border-radius:12px;background:var(--rc);color:#0b0e13}
+.iTop h2{font-size:24px;margin-top:6px}
+.iTop small{color:var(--mute);font-size:13px}
+.iTop .new{font-family:'Russo One',sans-serif;color:var(--rc);font-size:14px;letter-spacing:.2em;margin-bottom:8px}
+#iDrag{flex:1;pointer-events:auto}
+.iBot{padding:10px 14px 14px;display:flex;flex-direction:row;justify-content:center;gap:8px}
+.iBot .row{display:flex;gap:8px}.iBot .row>*,.iBot>.ghost{width:200px;flex:none}
+.iBot .bigbtn,.iBot .ghost{height:46px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+#inspect.fresh .iTop{animation:pop .5s ease-out}
+</style>
+<div id="inspect"><div class="iTop"><div class="new" id="iNew">НОВЫЙ ПРЕДМЕТ</div><span class="rar" id="iRar">Редкий</span><h2 id="iName">—</h2><small id="iWpn">—</small></div><div id="iDrag"></div><div class="iBot" id="iBtns"></div></div>
+
+<style>
+#roulette{position:absolute;inset:0;z-index:45;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(80% 50% at 50% 50%,#1a2230,#07090d)}
+#roulette.on{display:flex}
+#rTitle{font-family:'Russo One',sans-serif;font-size:20px}
+#rWin{position:relative;width:100%;height:132px;overflow:hidden;background:rgba(0,0,0,.35);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#rStrip{position:absolute;left:0;top:10px;display:flex;gap:6px;will-change:transform}
+#rStrip .item{width:104px;flex:none;height:112px;display:flex;flex-direction:column;justify-content:center}
+#rStrip .item img{height:52px}
+#rMark{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--acc);box-shadow:0 0 12px var(--acc);z-index:2}
+#rMark::before,#rMark::after{content:'';position:absolute;left:-7px;border:8px solid transparent}
+#rMark::before{top:-2px;border-top-color:var(--acc)}#rMark::after{bottom:-2px;border-bottom-color:var(--acc)}
+#rSkip{color:var(--mute);font-size:13px;padding:10px 20px}
+</style>
+<div id="roulette"><div id="rTitle">Открытие кейса</div><div id="rWin"><div id="rMark"></div><div id="rStrip"></div></div><button id="rSkip">Пропустить</button></div>
+
+<style>
+#hud{position:absolute;inset:0;z-index:20;display:none;touch-action:none;overflow:hidden}
+#lookZone{position:absolute;inset:0}
+.hb{position:absolute;display:grid;place-items:center;border-radius:50%;background:rgba(10,14,20,.42);border:2px solid rgba(255,255,255,.28);color:#fff;font-weight:800;font-size:11px;backdrop-filter:none;transition:background .08s,transform .08s}
+.hb svg{width:52%;height:52%;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hb.on{background:rgba(255,122,26,.55);transform:scale(.94)}
+#btnFire{width:calc(90px*var(--bs));height:calc(90px*var(--bs));inset-inline-end:calc(46px*var(--bs));bottom:calc(92px*var(--bs));border-color:rgba(255,122,26,.9);background:rgba(255,122,26,.18)}
+#btnFire svg{stroke:#ffb27a;width:56%;height:56%}
+#btnFireL{width:calc(66px*var(--bs));height:calc(66px*var(--bs));inset-inline-start:calc(34px*var(--bs));top:34%;border-color:rgba(255,122,26,.7);background:rgba(255,122,26,.12)}
+#btnFireL svg{stroke:#ffb27a}
+#btnAds{width:calc(58px*var(--bs));height:calc(58px*var(--bs));inset-inline-end:calc(150px*var(--bs));bottom:calc(178px*var(--bs))}
+#btnReload{width:calc(52px*var(--bs));height:calc(52px*var(--bs));inset-inline-end:calc(62px*var(--bs));bottom:calc(198px*var(--bs))}
+#btnJump{width:calc(56px*var(--bs));height:calc(56px*var(--bs));inset-inline-end:calc(158px*var(--bs));bottom:calc(98px*var(--bs))}
+#btnCrouch{width:calc(54px*var(--bs));height:calc(54px*var(--bs));inset-inline-end:calc(150px*var(--bs));bottom:calc(22px*var(--bs))}
+#joyZone{position:absolute;inset-inline-start:0;bottom:0;width:38%;height:68%}
+#joyBase{position:absolute;left:34%;top:62%;width:calc(124px*var(--bs));height:calc(124px*var(--bs));margin:calc(-62px*var(--bs)) 0 0 calc(-62px*var(--bs));border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.06),rgba(255,255,255,.12));border:2px solid rgba(255,255,255,.22);pointer-events:none;opacity:.6;transition:opacity .15s}
+#joyBase.on{opacity:1}
+#joyKnob{position:absolute;left:50%;top:50%;width:calc(50px*var(--bs));height:calc(50px*var(--bs));margin:calc(-25px*var(--bs)) 0 0 calc(-25px*var(--bs));border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#wpnBox{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:156px;height:62px;border-radius:14px;background:rgba(10,14,20,.55);border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+#wpnIcon{width:104px;height:34px;object-fit:contain;pointer-events:none}
+#wpnLine{display:flex;align-items:baseline;gap:6px;pointer-events:none}
+#ammoNum{font-family:'Russo One',sans-serif;font-size:20px;line-height:1}#ammoRes{color:var(--mute);font-weight:800;font-size:13px}
+#wpnName{position:absolute;top:-17px;font-size:11px;font-weight:800;color:rgba(255,255,255,.75);white-space:nowrap;pointer-events:none}
+#wpnBox .sw{position:absolute;right:6px;top:6px;font-size:11px;color:var(--acc)}
+#reloadTag{position:absolute;left:50%;top:60%;transform:translateX(-50%);font-weight:800;color:#ffc04d;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+#hpBox{position:absolute;left:calc(50% - 222px);bottom:14px;width:118px;pointer-events:none}
+#hpBox .row{display:flex;align-items:center;gap:6px}
+#hpBox .cross{width:16px;height:16px;position:relative}
+#hpBox .cross::before,#hpBox .cross::after{content:'';position:absolute;background:#fff;border-radius:1px}
+#hpBox .cross::before{left:6px;top:1px;width:4px;height:14px}#hpBox .cross::after{left:1px;top:6px;width:14px;height:4px}
+#hpNum{font-family:'Russo One',sans-serif;font-size:24px;line-height:1;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#hpBar{height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:5px}
+#hpFill{height:100%;width:100%;background:#e9f1f7;transition:width .15s}
+#bombCarry{position:absolute;left:calc(50% - 222px);bottom:62px;font-size:11px;font-weight:800;color:#0b0e13;background:#ffb526;border-radius:6px;padding:2px 7px;pointer-events:none}
+#scoreTop{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#scoreTop .bar{display:flex;align-items:center;background:rgba(10,14,20,.6);border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+#scL,#scR{font-family:'Russo One',sans-serif;font-size:20px;width:46px;text-align:center;line-height:34px}
+#scTime{font-family:'Russo One',sans-serif;font-size:15px;padding:0 10px;line-height:34px;background:rgba(255,255,255,.08);min-width:62px;text-align:center}
+#scSub{font-size:10px;color:rgba(255,255,255,.65);margin-top:3px;font-weight:700}
+.alive{display:flex;gap:70px;font-size:9px;letter-spacing:1px;margin-top:2px;font-weight:800}
+#bombIcon{margin-top:4px;font-size:11px;font-weight:800;color:#0b0e13;background:#ff5a4d;padding:1px 8px;border-radius:6px}
+#minimap{position:absolute;top:8px;inset-inline-start:10px;width:112px;height:112px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);pointer-events:none}
+#topBtns{position:absolute;top:8px;inset-inline-end:8px;display:flex;gap:6px}
+#topBtns button{width:38px;height:38px;border-radius:10px;background:rgba(10,14,20,.55);border:1px solid rgba(255,255,255,.18);display:grid;place-items:center}
+#topBtns svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}
+#killfeed{position:absolute;top:54px;inset-inline-end:10px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none;max-width:40%}
+.kfRow{display:flex;gap:5px;align-items:center;background:rgba(10,14,20,.6);border-radius:6px;padding:2px 7px;font-size:11px;white-space:nowrap;transition:opacity .6s}
+.kfRow.mine{border:1px solid rgba(255,122,26,.7)}
+.kfRow.fade{opacity:0}
+.kfW{color:rgba(255,255,255,.7);font-size:10px}
+#xhair{position:absolute;left:50%;top:50%;width:0;height:0;--gap:6px;pointer-events:none}
+#xhair i{position:absolute;background:#fff;box-shadow:0 0 2px rgba(0,0,0,.9)}
+#xhair .t,#xhair .b{width:2px;height:9px;left:-1px}#xhair .l,#xhair .r{height:2px;width:9px;top:-1px}
+#xhair .t{bottom:var(--gap)}#xhair .b{top:var(--gap)}#xhair .l{right:var(--gap)}#xhair .r{left:var(--gap)}
+#xhair.onTarget i{background:#ff5a4d}
+#xhairDot{position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:#fff;pointer-events:none;box-shadow:0 0 2px #000}
+#hitmarker{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;pointer-events:none}
+#hitmarker::before,#hitmarker::after{content:'';position:absolute;left:12px;top:0;width:2px;height:26px;background:linear-gradient(#fff 0 35%,transparent 35% 65%,#fff 65%)}
+#hitmarker::before{transform:rotate(45deg)}#hitmarker::after{transform:rotate(-45deg)}
+#hitmarker.on{animation:hm .25s ease-out}
+#hitmarker.head::before,#hitmarker.head::after{background:linear-gradient(#ffd34d 0 35%,transparent 35% 65%,#ffd34d 65%)}
+#hitmarker.kill::before,#hitmarker.kill::after{background:linear-gradient(#ff4d4d 0 35%,transparent 35% 65%,#ff4d4d 65%)}
+@keyframes hm{0%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1)}}
+#dmgInd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.dmgArc{position:absolute;left:-70px;top:-70px;width:140px;height:140px;border-radius:50%;border-top:6px solid rgba(255,40,40,.85);animation:dfade .9s ease-out forwards}
+@keyframes dfade{to{opacity:0}}
+#vignette{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(160,0,0,.75) 100%);transition:opacity .3s}
+#hud.hurt::after{content:'';position:absolute;inset:0;pointer-events:none;background:rgba(255,0,0,.18);animation:dfade .3s forwards}
+#scope{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 41vmin,#000 41.4vmin)}
+#scope::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
+#scope::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:#000}
+#centerMsg{position:absolute;left:0;right:0;top:24%;text-align:center;pointer-events:none;display:none}
+#centerMsg div{font-family:'Russo One',sans-serif;font-size:22px;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+#centerMsg small{display:block;font-weight:700;font-size:13px;color:rgba(255,255,255,.8);text-shadow:0 1px 4px #000;margin-top:4px;padding:0 20px}
+#centerMsg.big div{font-size:30px}
+#centerMsg.win div{color:#7dff9a}#centerMsg.lose div{color:#ff7a7a}#centerMsg.warn div{color:#ffb526}
+#centerMsg.on{animation:pop .4s ease-out}
+#progWrap{position:absolute;left:50%;top:64%;transform:translateX(-50%);width:200px;text-align:center;pointer-events:none}
+#progLabel{font-weight:800;font-size:12px;text-shadow:0 1px 3px #000}
+#progBar{height:8px;border-radius:4px;background:rgba(0,0,0,.5);overflow:hidden;margin-top:4px;border:1px solid rgba(255,255,255,.25)}
+#progFill{height:100%;width:0;background:#ffb526}
+#btnUse{position:absolute;left:50%;transform:translateX(-50%);bottom:88px;border-radius:28px;width:auto;height:52px;padding:0 22px;font-size:14px;font-weight:800;background:rgba(255,181,38,.3);border-color:#ffb526;display:flex;gap:8px}
+#deathPanel{position:absolute;left:50%;top:20%;transform:translateX(-50%);width:min(60%,320px);text-align:center;background:rgba(10,14,20,.78);border:1px solid rgba(255,77,77,.5);border-radius:14px;padding:12px;pointer-events:none}
+#deathPanel small{color:var(--mute);font-size:12px;display:block}
+#deathPanel b{font-family:'Russo One',sans-serif;font-weight:400;font-size:20px;color:#ff7a7a;display:block;margin:2px 0}
+#deathTimer{font-weight:800;font-size:13px;margin-top:6px}
+#spectBar{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;display:flex;align-items:center;gap:10px;background:rgba(10,14,20,.7);border-radius:12px;padding:6px 6px 6px 12px;font-size:13px;font-weight:700}
+#spectBar button{background:var(--acc);color:#0b0e13;border-radius:8px;padding:6px 10px;font-weight:800;font-size:12px}
+#trainPanel{position:absolute;top:8px;inset-inline-start:130px;width:200px;display:grid;grid-template-columns:86px minmax(0,1fr);gap:6px;align-items:start}
+#trainStats{background:rgba(10,14,20,.6);border-radius:10px;padding:6px 8px;font-size:11px;line-height:1.5;pointer-events:none}
+#trainStats b{float:right}
+#trainWeapons{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#hud.mode-training #btnFireL{display:none}
+.twBtn{height:34px;border-radius:8px;background:rgba(10,14,20,.6);border:1px solid rgba(255,255,255,.15);padding:2px}
+.twBtn img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.overlayCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,340px);background:rgba(12,16,22,.96);border:1px solid var(--line);border-radius:16px;padding:16px;z-index:5}
+#pauseMenu h2{text-align:center;margin-bottom:12px}
+#pauseMenu .col{display:flex;flex-direction:column;gap:8px}
+#scoreboard{width:min(86%,620px);max-height:84%;overflow-y:auto;padding:12px}
+#sbBody{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.sbTeam{margin-bottom:10px}
+.sbHead{display:flex;justify-content:space-between;font-family:'Russo One',sans-serif;font-size:15px;margin-bottom:4px}
+.sbRow{display:grid;grid-template-columns:minmax(0,1fr) 30px 30px 30px;gap:4px;padding:4px 6px;font-size:13px;border-radius:6px}
+.sbRow span:not(:first-child){text-align:center}
+.sbRow span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbHdr{color:var(--mute);font-size:11px;font-weight:800}
+.sbRow.me{background:rgba(255,122,26,.18)}
+.sbRow.dead{opacity:.45}
+#hud.lefty{direction:rtl}#hud.lefty *{direction:ltr}
+.hb,#wpnBox,#minimap,#hpBox,#joyBase{opacity:var(--hudOp,1)}
+#xhair i{background:var(--xc,#fff);box-shadow:var(--xo,0 0 0 1px rgba(0,0,0,.85))}
+#xhair .t,#xhair .b{width:var(--xt,2px);height:var(--xl,9px);left:calc(var(--xt,2px) / -2)}#xhair .l,#xhair .r{height:var(--xt,2px);width:var(--xl,9px);top:calc(var(--xt,2px) / -2)}
+#xhairDot{background:var(--xc,#fff)}
+#minimap{top:24px}#trainPanel{top:24px}
+#armorRow{display:flex;align-items:center;gap:5px;margin-top:4px;font-weight:800;font-size:12px;color:#9cd2ff}
+#armorRow .sh{width:12px;height:14px;background:#9cd2ff;clip-path:polygon(50% 0,100% 18%,92% 70%,50% 100%,8% 70%,0 18%)}
+#moneyBox{position:absolute;left:calc(50% - 222px);bottom:72px;font-family:'Russo One',sans-serif;font-size:16px;color:#7dff9a;text-shadow:0 1px 3px #000;pointer-events:none;display:none}
+#hud.econ #moneyBox{display:block}
+#bombCarry{bottom:96px}
+#btnBuy{position:absolute;top:142px;inset-inline-start:10px;height:38px;padding:0 14px;border-radius:10px;background:rgba(76,217,100,.25);border:1px solid #4cd964;font-weight:800;font-size:13px;display:none}
+#btnNade{width:calc(56px*var(--bs));height:calc(56px*var(--bs));inset-inline-end:calc(236px*var(--bs));bottom:calc(36px*var(--bs));flex-direction:column;gap:0;border-color:var(--nc,#6b8a3a)}
+#btnNade .nl{font-size:10px;font-weight:800;line-height:1}#btnNade .nc{font-family:'Russo One',sans-serif;font-size:15px;line-height:1.1}
+#btnNade.empty{opacity:.45}
+#btnNadeSel{width:calc(34px*var(--bs));height:calc(34px*var(--bs));inset-inline-end:calc(246px*var(--bs));bottom:calc(104px*var(--bs));font-size:14px}
+#buyMenu{width:min(94%,760px);max-height:90%;overflow-y:auto;padding:12px}
+#buyMenu .bh{display:flex;align-items:center;gap:10px;margin-bottom:8px}#buyMenu .bh h2{flex:1;font-size:18px}
+#buyMoney{font-family:'Russo One',sans-serif;color:#7dff9a;font-size:18px}
+#buyBody{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.buyCol h3{font-size:12px;color:var(--mute);margin:0 0 6px;font-family:Manrope,sans-serif;font-weight:800}
+.buyItem{width:100%;display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--panel2);border-radius:10px;padding:6px;margin-bottom:6px;border:2px solid transparent}
+.buyItem img{width:100%;height:30px;object-fit:contain}.buyItem b{font-size:12px}.buyItem small{font-size:11px;color:#7dff9a;font-weight:800}
+.buyItem:disabled{opacity:.4}.buyItem.owned{border-color:#4cd964}
+#medalPop{position:absolute;left:50%;top:70px;transform:translateX(-50%);pointer-events:none;text-align:center}
+#medalPop .mi{width:44px;height:44px;margin:0 auto 4px;background:var(--mc);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 8px var(--mc))}
+#medalTxt{font-family:'Russo One',sans-serif;font-size:18px;color:var(--mc);text-shadow:0 2px 6px #000}
+#medalPop.on{animation:pop .45s ease-out}
+#flashOv{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#replayBar{position:absolute;left:50%;top:62px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(10,14,20,.78);border:1px solid rgba(255,122,26,.6);border-radius:12px;padding:6px 6px 6px 12px;font-size:13px;font-weight:800}
+#replayBar .rec{width:9px;height:9px;border-radius:50%;background:#ff3d3d;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#replayBar button{background:var(--acc);color:#0b0e13;border-radius:8px;padding:6px 10px;font-weight:800;font-size:12px}
+#hud.replaying .hb,#hud.replaying #joyZone,#hud.replaying #wpnBox,#hud.replaying #hpBox,#hud.replaying #deathPanel{display:none!important}
+#tutBox{position:absolute;left:50%;top:60px;transform:translateX(-50%);width:min(70%,440px);background:rgba(10,14,20,.86);border:1px solid rgba(78,195,255,.6);border-radius:14px;padding:10px 12px;pointer-events:auto}
+#tutStep{font-weight:800;font-size:12px;color:var(--acc2)}#tutText{font-size:14px;font-weight:700;margin:3px 0 6px}
+#tutBar{height:5px;border-radius:3px;background:#2a3340;overflow:hidden}#tutFill{height:100%;width:0;background:var(--acc2);transition:width .3s}
+#tutSkip{position:absolute;right:8px;top:6px;font-size:11px;color:var(--mute)}
+#hudEdit{position:absolute;inset:0;pointer-events:none;z-index:6}
+#hudEdit .bar{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(92%,640px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px 12px;align-items:center;background:rgba(10,14,20,.92);border:1px solid var(--line);border-radius:14px;padding:10px 12px;pointer-events:auto}
+#hudEdit label{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px}#hudEdit label input{flex:1}
+#hudEdit .row{grid-column:1/-1;display:flex;gap:8px;align-items:center}#hudEdit .row b{flex:1;font-size:13px}
+#hudEdit .row button{height:34px;padding:0 14px;border-radius:9px;font-weight:800;font-size:13px;background:var(--panel2)}
+#hudEdit .row button.ok{background:var(--acc);color:#0b0e13}
+#hud.editing .heSel{outline:2px dashed var(--acc);outline-offset:3px}
+#hud.mode-edit #joyZone{background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.25)}
+#hud.mode-edit #scoreTop,#hud.mode-edit #topBtns,#hud.mode-edit #killfeed,#hud.mode-edit #xhair,#hud.mode-edit #xhairDot{display:none}
+#hud.mode-training #btnFireL{display:none}
+</style>
+<div id="hud">
+  <div id="lookZone"></div>
+  <canvas id="minimap" width="192" height="192"></canvas>
+  <div id="scoreTop"><div class="bar"><span id="scL">0</span><span id="scTime">0:00</span><span id="scR">0</span></div><div class="alive"><span id="aliveL"></span><span id="aliveR"></span></div><div id="scSub"></div><div id="bombIcon" style="display:none">БОМБА</div></div>
+  <div id="topBtns">
+    <button data-btn="score" aria-label="Таблица"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button data-btn="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
+  </div>
+  <div id="killfeed"></div>
+  <div id="trainPanel" style="display:none"><div id="trainStats">Выстрелы <b id="trShots">0</b><br>Точность <b id="trAcc">—</b><br>В голову <b id="trHs">—</b><br>Убито <b id="trKills">0</b></div><div id="trainWeapons"></div></div>
+  <div id="scope" style="display:none"></div>
+  <div id="vignette"></div>
+  <div id="flashOv"></div>
+  <div id="xhair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div><div id="xhairDot"></div>
+  <div id="hitmarker"></div><div id="dmgInd"></div>
+  <div id="centerMsg"></div>
+  <div id="progWrap" style="display:none"><div id="progLabel"></div><div id="progBar"><div id="progFill"></div></div></div>
+  <div id="reloadTag" style="display:none">ПЕРЕЗАРЯДКА</div>
+  <div id="joyZone" data-btn="joy"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <div id="hpBox"><div class="row"><span class="cross"></span><span id="hpNum">100</span></div><div id="hpBar"><div id="hpFill"></div></div><div id="armorRow"><span id="armorBox" style="display:none"><span class="sh"></span></span><span id="armorNum"></span><span id="armorHelm"></span></div></div>
+  <div id="moneyBox"><span id="moneyVal">$800</span></div>
+  <button id="btnBuy" data-btn="buy">Купить</button>
+  <div id="bombCarry" style="display:none">У ВАС БОМБА</div>
+  <button class="hb" id="btnFireL" data-btn="fireL" aria-label="Огонь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  <button class="hb" id="btnFire" data-btn="fire" aria-label="Огонь"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+  <button class="hb" id="btnAds" data-btn="ads" aria-label="Прицел"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg></button>
+  <button class="hb" id="btnJump" data-btn="jump" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
+  <button class="hb" id="btnReload" data-btn="reload" aria-label="Перезарядка"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+  <button class="hb" id="btnCrouch" data-btn="crouch" aria-label="Присесть"><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></button>
+  <button class="hb" id="btnNade" data-btn="nade" aria-label="Граната"><span class="nl" id="nadeLbl">ОСК</span><span class="nc" id="nadeCnt">1</span></button>
+  <button class="hb" id="btnNadeSel" data-btn="nadeSel" aria-label="Тип гранаты">⇆</button>
+  <button class="hb" id="btnUse" data-btn="use" style="display:none"><span id="useLabel">Заложить</span></button>
+  <button id="wpnBox" data-btn="switch" aria-label="Сменить оружие"><span id="wpnName"></span><span class="sw">⇄</span><img id="wpnIcon" alt=""><span id="wpnLine"><span id="ammoNum">30</span><span id="ammoRes">90</span></span></button>
+  <div id="deathPanel" style="display:none"><small>Вас уничтожил</small><b id="deathBy">—</b><small id="deathWpn"></small><small id="deathHp"></small><div id="deathTimer"></div></div>
+  <div id="spectBar" style="display:none">Наблюдение: <b id="spectName"></b><button data-btn="spectNext">Следующий</button></div>
+  <div id="scoreboard" class="overlayCard" style="display:none"><div id="sbBody"></div><button class="ghost" data-btn="score" style="margin-top:6px">Закрыть</button></div>
+  <div id="medalPop" style="display:none"><div class="mi"></div><div id="medalTxt"></div></div>
+  <div id="replayBar" style="display:none"><span class="rec"></span>ПОВТОР · <span id="replayName"></span><button data-btn="skipReplay">Пропустить</button></div>
+  <div id="tutBox" style="display:none"><button id="tutSkip">Пропустить</button><div id="tutStep"></div><div id="tutText"></div><div id="tutBar"><div id="tutFill"></div></div></div>
+  <div id="buyMenu" class="overlayCard" style="display:none"><div class="bh"><h2>Закупка</h2><span id="buyMoney">$0</span><button class="ghost" data-btn="buyClose" style="width:auto;height:34px;padding:0 14px">Готово</button></div><div id="buyBody"></div></div>
+  <div id="hudEdit" style="display:none"><div class="bar"><label>Размер <input type="range" id="heSize" min="0.6" max="1.6" step="0.05" value="1"><span id="heSizeV">100%</span></label><label>Прозрачность <input type="range" id="heOp" min="0.25" max="1" step="0.05" value="1"><span id="heOpV">100%</span></label><span></span><div class="row"><b id="heName"></b><button id="heReset">Сбросить</button><button id="heCancel">Отмена</button><button class="ok" id="heSave">Сохранить</button></div></div></div>
+  <div id="pauseMenu" class="overlayCard" style="display:none"><h2>Пауза</h2><div class="col"><button class="bigbtn" id="pResume">ПРОДОЛЖИТЬ</button><button class="ghost" id="pSettings">Настройки</button><button class="ghost danger" id="pLeave">Покинуть матч</button></div></div>
+</div>
+
+<style>
+#matchEnd{position:absolute;inset:0;z-index:50;display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:0 14px;padding:0 14px;background:radial-gradient(90% 70% at 25% 20%,#1d2836,#07090d)}
+#matchEnd.on{display:grid}
+.meLeft{display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:0;overflow:hidden}
+.meTop{text-align:left;padding:10px 0 0}
+.meTop h1{font-size:40px;line-height:1.05}
+.meTop.win h1{color:#7dff9a}.meTop.loss h1{color:#ff7a7a}.meTop.draw h1{color:#ffd34d}.meTop.training h1{color:var(--acc2)}
+.meTop small{color:var(--mute);font-size:13px}
+.meScore{font-family:'Russo One',sans-serif;font-size:20px;margin-top:4px}
+.meStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.meRew{display:flex;gap:8px}
+.meRew>div{flex:1;background:var(--panel2);border-radius:12px;padding:8px;text-align:center}
+.meRew b{font-family:'Russo One',sans-serif;font-weight:400;font-size:20px;display:flex;align-items:center;justify-content:center;gap:6px}
+.meRew small{color:var(--mute);font-size:12px}
+#meLvUp{text-align:center;background:linear-gradient(90deg,rgba(255,122,26,.2),rgba(78,195,255,.2));border-radius:12px;padding:6px;font-weight:800;display:none}
+.meList{overflow-y:auto;padding:14px 0;touch-action:pan-y;min-height:0}
+.meBtns{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end;padding:8px 0 12px}.meBtns>*{width:220px;flex:none}
+#dialog{position:absolute;inset:0;z-index:70;display:none;background:rgba(0,0,0,.6)}
+#dialog.on{display:block}
+#dialog p{margin:0 0 14px;color:#c8d1db;font-size:14px}
+#dialog .row{display:flex;gap:8px}#dialog .row>*{flex:1}
+#toast{position:absolute;left:50%;top:72px;transform:translate(-50%,-20px);z-index:80;background:rgba(18,24,32,.96);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:700;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#turnHint{position:absolute;inset:0;z-index:95;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(5,7,10,.86);text-align:center;padding:20px}
+#turnHint .ph{width:78px;height:44px;border:3px solid var(--acc);border-radius:9px;animation:rot 1.8s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+</style>
+<div id="matchEnd">
+  <div class="meLeft"><div class="meTop" id="meTop"><small id="meMode"></small><h1 id="meTitle">ПОБЕДА</h1><div class="meScore" id="meScore"></div></div>
+  <div class="meStats" id="meStats"></div>
+  <div class="meRew"><div><b><span class="coin"></span><span id="meCoins">0</span></b><small>Монеты</small></div><div><b id="meXp">0</b><small>Опыт</small></div></div>
+  <div id="meLvUp"></div></div>
+  <div class="meList" id="meList"></div>
+  <div class="meBtns"><button class="ghost" id="meMenu">В меню</button><button class="bigbtn" id="meAgain">ЕЩЁ РАЗ</button></div>
+</div>
+<div id="dialog"><div class="overlayCard"><h2 id="dlgT" style="font-size:18px;margin-bottom:8px"></h2><p id="dlgP"></p><div class="row"><button class="ghost" id="dlgNo">Отмена</button><button class="bigbtn" id="dlgYes" style="height:46px;font-size:16px">Да</button></div></div></div>
+<div id="toast"></div>
+<div id="turnHint" style="display:none"><div class="ph"></div><b>Держите телефон горизонтально</b><small style="color:#8c99a8">ZEROLINE работает в горизонтальном режиме 16:9</small></div>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
