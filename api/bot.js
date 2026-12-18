@@ -19,13 +19,13 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
 const msg = body?.message;
-    if (!msg) {
+if (!msg) {
   return res.status(200).json({
     received: true,
-    body: req.body
+    body: body
   });
-};
-
+}
+  
     const chat = msg.chat.id;
     const user = String(msg.from.id);
     const text = msg.text || "";
