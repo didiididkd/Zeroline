@@ -18,7 +18,12 @@ export default async function handler(req, res) {
 
   try {
     const msg = req.body?.message;
-    if (!msg) return res.status(200).send("OK");
+    if (!msg) {
+  return res.status(200).json({
+    received: true,
+    body: req.body
+  });
+};
 
     const chat = msg.chat.id;
     const user = String(msg.from.id);
