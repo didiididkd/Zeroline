@@ -17,7 +17,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const msg = req.body?.message;
+    const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+const msg = body?.message;;
     if (!msg) {
   return res.status(200).json({
     received: true,
